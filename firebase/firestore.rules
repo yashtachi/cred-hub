@@ -1,0 +1,141 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function myProfile() {
+      return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data;
+    }
+
+    function myOrgId() {
+      return myProfile().organizationId;
+    }
+
+    function canPublish() {
+      return myProfile().role in ['admin', 'manager', 'team_lead', 'quality'];
+    }
+
+    function sameOrg(orgId) {
+      return isSignedIn() && myOrgId() == orgId;
+    }
+
+    // Organizations: readable by any signed-in member; not writable by clients.
+    match /organizations/{orgId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Profiles: a user can always read/create their own profile doc. Reading
+    // other members' profiles is allowed within the same org (needed for read
+    // receipts, ack rates, etc). Self-registration is locked to role 'agent'
+    // in the default org — promoting someone to Manager/Quality/etc. has to be
+    // done from the Firebase console or Admin SDK, matching how a real
+    // deployment would gate role changes through an admin-only path.
+    match /profiles/{uid} {
+      allow read: if isSignedIn() && sameOrg(resource.data.organizationId);
+      allow create: if isSignedIn() && request.auth.uid == uid
+                    && request.resource.data.role == 'agent'
+                    && request.resource.data.organizationId == 'h2-health';
+      allow update: if isSignedIn() && request.auth.uid == uid
+                    && request.resource.data.role == resource.data.role
+                    && request.resource.data.organizationId == resource.data.organizationId;
+      allow delete: if false;
+    }
+
+    match /payers/{payerId} {
+      allow read: if sameOrg(resource.data.organizationId);
+      allow write: if false; // seeded via Admin SDK only in this build
+    }
+
+    match /updates/{updateId} {
+      allow read: if sameOrg(resource.data.organizationId)
+                  && (resource.data.status == 'published' || canPublish());
+      allow create: if sameOrg(request.resource.data.organizationId) && canPublish()
+                    && request.resource.data.createdBy == request.auth.uid;
+      allow update: if sameOrg(resource.data.organizationId) && canPublish();
+      allow delete: if false;
+
+      match /comments/{commentId} {
+        allow read: if sameOrg(get(/databases/$(database)/documents/updates/$(updateId)).data.organizationId);
+        allow create: if isSignedIn()
+                      && sameOrg(get(/databases/$(database)/documents/updates/$(updateId)).data.organizationId);
+        allow update, delete: if false;
+      }
+
+      match /readReceipts/{uid} {
+        allow read: if sameOrg(get(/databases/$(database)/documents/updates/$(updateId)).data.organizationId);
+        allow create: if isSignedIn() && request.auth.uid == uid;
+        allow update, delete: if false;
+      }
+
+      match /acknowledgements/{uid} {
+        allow read: if sameOrg(get(/databases/$(database)/documents/updates/$(updateId)).data.organizationId);
+        allow create: if isSignedIn() && request.auth.uid == uid;
+        allow update, delete: if false;
+      }
+
+      match /attachments/{attachmentId} {
+        allow read: if sameOrg(get(/databases/$(database)/documents/updates/$(updateId)).data.organizationId);
+        allow create: if isSignedIn() && canPublish()
+                      && request.resource.data.uploadedBy == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    match /documents/{docId} {
+      allow read: if sameOrg(resource.data.organizationId);
+      allow write: if false;
+    }
+
+    match /knownIssues/{issueId} {
+      allow read: if sameOrg(resource.data.organizationId);
+      allow write: if false;
+    }
+
+    match /repositoryDocuments/{docId} {
+      allow read: if sameOrg(resource.data.organizationId);
+      allow write: if false;
+    }
+
+    match /checklistItems/{itemId} {
+      allow read: if sameOrg(resource.data.organizationId);
+      allow write: if false;
+    }
+
+    match /bestPractices/{itemId} {
+      allow read: if sameOrg(resource.data.organizationId);
+      allow write: if false;
+    }
+
+    match /trainingMaterials/{itemId} {
+      allow read: if sameOrg(resource.data.organizationId);
+      allow write: if false;
+    }
+
+    match /faqs/{faqId} {
+      allow read: if sameOrg(resource.data.organizationId);
+      allow write: if false;
+    }
+
+    match /processSteps/{stepId} {
+      allow read: if sameOrg(resource.data.organizationId);
+      allow write: if false;
+    }
+
+    match /qualityRules/{ruleId} {
+      allow read: if sameOrg(resource.data.organizationId);
+      allow write: if false;
+    }
+
+    match /announcements/{announcementId} {
+      allow read: if sameOrg(resource.data.organizationId);
+      allow create: if sameOrg(request.resource.data.organizationId) && canPublish()
+                    && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

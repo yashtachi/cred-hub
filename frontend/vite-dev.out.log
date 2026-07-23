@@ -1,0 +1,11 @@
+
+> frontend@0.0.0 dev
+> vite --host 127.0.0.1
+
+[2m2:22:40 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m Re-optimizing dependencies because vite config has changed
+
+  [32m[1mVITE[22m v8.1.4[39m  [2mready in [0m[1m444[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5173[22m/[39m
+[2m2:28:12 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Payers.tsx, /src/pages/Home.tsx, /src/pages/UpdateDetail.tsx, /src/pages/PayerDetail.tsx, /src/pages/Announcements.tsx, /src/pages/Process.tsx, /src/pages/FAQ.tsx, /src/pages/Repository.tsx, /src/pages/Quality.tsx, /src/components/NewUpdateModal.tsx[22m
+[2m2:28:24 am[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/Payers.tsx[22m

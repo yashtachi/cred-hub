@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function myProfile() {
+      return firestore.get(/databases/(default)/documents/profiles/$(request.auth.uid)).data;
+    }
+
+    function canPublish() {
+      return myProfile().role in ['admin', 'manager', 'team_lead', 'quality'];
+    }
+
+    // Update attachments: screenshots, PDFs, Word docs attached as supporting evidence.
+    match /attachments/{updateId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && canPublish();
+    }
+
+    // Documents Repository: payer forms, process docs, templates, samples.
+    match /repository/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && canPublish();
+    }
+  }
+}
